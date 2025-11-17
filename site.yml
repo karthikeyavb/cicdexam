@@ -1,0 +1,13 @@
+---
+# Main playbook to deploy HMS backend as a container and frontend into Kubernetes
+- name: Deploy HMS backend as container
+  hosts: backend_hosts
+  become: yes
+  roles:
+    - backend
+
+- name: Deploy HMS frontend to Kubernetes
+  hosts: k8s_master
+  become: yes
+  roles:
+    - frontend

@@ -1,0 +1,29 @@
+---
+- name: Ensure git is installed
+  package:
+    name: git
+    state: present
+  become: yes
+
+- name: Clone backend repository
+  git:
+    repo: "{{ backend_repo }}"
+    dest: "{{ backend_clone_dest }}"
+    version: "{{ backend_repo_version }}"
+    force: yes
+
+- name: Build backend Docker image
+  name: Build backend Docker image (using docker CLI with BuildKit)
+  command: >-
+    bash -lc "DOCKER_BUILDKIT=1 docker build -t {{ backend_image_name }}:{{ backend_image_tag }} {{ backend_clone_dest }}"
+  become: yes
+
+- name: Ensure backend container is running
+  community.docker.docker_container:
+    name: "{{ backend_container_name }}"
+    image: "{{ backend_image_name }}:{{ backend_image_tag }}"
+    state: started
+    restart_policy: always
+    published_ports:
+      - "{{ backend_host_port }}:{{ backend_container_port }}"
+  become: yes

@@ -1,0 +1,64 @@
+---
+- name: Ensure git is installed
+  package:
+    name: git
+    state: present
+  become: yes
+
+- name: Clone frontend repository
+  git:
+    repo: "{{ frontend_repo }}"
+    dest: "{{ frontend_clone_dest }}"
+    version: "{{ frontend_repo_version }}"
+    force: yes
+
+- name: Create Dockerfile for frontend (if missing)
+  stat:
+    path: "{{ frontend_clone_dest }}/Dockerfile"
+  register: frontend_dockerfile_stat
+
+- name: Write Dockerfile for frontend when missing
+  copy:
+    dest: "{{ frontend_clone_dest }}/Dockerfile"
+    content: |
+      FROM node:18 AS build
+      WORKDIR /app
+      COPY package*.json ./
+      RUN npm ci --silent
+      COPY . .
+      RUN npm run build
+
+      FROM nginx:alpine
+      COPY --from=build /app/dist /usr/share/nginx/html
+      EXPOSE 80
+      CMD ["nginx", "-g", "daemon off;"]
+  become: yes
+  when: not frontend_dockerfile_stat.stat.exists
+
+- name: Build frontend Docker image
+  name: Build frontend Docker image (using docker CLI with BuildKit)
+  command: >-
+    bash -lc "DOCKER_BUILDKIT=1 docker build -t {{ frontend_image_name }}:{{ frontend_image_tag }} {{ frontend_clone_dest }}"
+  become: yes
+
+- name: Render Kubernetes deployment manifest
+  template:
+    src: frontend-deployment.yml.j2
+    dest: "/tmp/{{ k8s_deployment_name }}-deployment.yml"
+
+- name: Render Kubernetes service manifest
+  template:
+    src: frontend-service.yml.j2
+    dest: "/tmp/{{ k8s_service_name }}-service.yml"
+
+- name: Apply Kubernetes deployment
+  kubernetes.core.k8s:
+    state: present
+    definition: "{{ lookup('file', '/tmp/' + k8s_deployment_name + '-deployment.yml') | from_yaml }}"
+    kubeconfig: "{{ lookup('env','KUBECONFIG') | default(omit) }}"
+
+- name: Apply Kubernetes service
+  kubernetes.core.k8s:
+    state: present
+    definition: "{{ lookup('file', '/tmp/' + k8s_service_name + '-service.yml') | from_yaml }}"
+    kubeconfig: "{{ lookup('env','KUBECONFIG') | default(omit) }}"

@@ -1,0 +1,12 @@
+---
+# Defaults for frontend role
+frontend_repo: "https://github.com/suneethabulla/hospital-frontend.git"
+frontend_repo_version: "main"
+frontend_clone_dest: "/tmp/hms-frontend"
+frontend_image_name: "hospital-frontend"
+frontend_image_tag: "latest"
+frontend_container_port: 80
+k8s_namespace: "default"
+k8s_deployment_name: "hms-frontend"
+k8s_service_name: "hms-frontend-svc"
+frontend_replicas: 2

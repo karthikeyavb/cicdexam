@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ k8s_deployment_name }}
+  namespace: {{ k8s_namespace }}
+spec:
+  replicas: {{ frontend_replicas }}
+  selector:
+    matchLabels:
+      app: {{ k8s_deployment_name }}
+  template:
+    metadata:
+      labels:
+        app: {{ k8s_deployment_name }}
+    spec:
+      containers:
+        - name: {{ k8s_deployment_name }}
+          image: {{ frontend_image_name }}:{{ frontend_image_tag }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: {{ frontend_container_port }}
